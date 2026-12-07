@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>个人收支记账系统</title>
+ <script src="https://fastly.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+ <style>
+ *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+ :root{
+   --primary:#f6dda6;--primary-dark:#f6dda6;--primary-light:#FFF3D6;
+   --accent:#2E6FB0;--accent-light:#E8F1F8;
+   --income:#2E6FB0;--expense:#E2574C;--expense-light:#FDECEA;
+   --bg:#FBF6EC;--card:#fff;--text:#3A3326;--text2:#8C8270;--border:#EFE6D2;
+   --sidebar:#2B3A55;--sidebar-active:#F0A500;
+ }
+ body{background:var(--bg);color:var(--text);font-size:14px}
+
+ button{cursor:pointer;border:none;border-radius:6px;font-size:14px;padding:8px 16px;transition:all .2s}
+ input,select{font-size:14px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;outline:none;transition:border .2s}
+ input:focus,select:focus{border-color:var(--primary)}
+ /* ===== 登录/注册页 ===== */
+ .auth-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#F7CE68 0%,#F0A500 55%,#2E6FB0 140%)}
+ .auth-box{background:#fff;border-radius:12px;padding:40px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+ .auth-box h1{text-align:center;font-size:24px;margin-bottom:8px;color:#333}
+
+ .auth-box .subtitle{text-align:center;color:var(--text2);margin-bottom:28px;font-size:13px}
+ .auth-box .field{margin-bottom:16px}
+ .auth-box label{display:block;margin-bottom:6px;font-size:13px;color:#555}
+ .auth-box input{width:100%}
+ .auth-box .btn-primary{width:100%;background:var(--primary);color:#fff;padding:10px;margin-top:8px}
+ .auth-box .btn-primary:hover{background:var(--primary-dark)}
+ .auth-box .switch{text-align:center;margin-top:16px;font-size:13px;color:var(--text2)}
+ .auth-box .switch a{color:var(--sidebar-active);cursor:pointer;text-decoration:none}
+ .auth-error{color:var(--expense);font-size:12px;margin-top:8px;text-align:center;display:none}
+
+ .app{display:none;min-height:100vh}
+ .sidebar{position:fixed;left:0;top:0;width:220px;height:100vh;background:var(--sidebar);color:#CBD2E0;padding:20px 0}
+ .sidebar .logo{font-size:18px;font-weight:bold;color:#fff;padding:0 20px 24px;border-bottom:1px solid #3B4C6E}
+ .sidebar .menu{margin-top:12px}
+ .sidebar .menu-item{padding:12px 20px;cursor:pointer;color:#9AA8C2;display:flex;align-items:center;gap:10px;transition:all .2s}
+ .sidebar .menu-item:hover{background:#3B4C6E;color:#fff}
+ .sidebar .menu-item.active{background:var(--sidebar-active);color:#fff}
+ .sidebar .menu-item svg{width:18px;height:18px}
+ .main{margin-left:220px;min-height:100vh}
+ .topbar{background:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+ .topbar .user{display:flex;align-items:center;gap:10px;font-size:14px}
+ .topbar .user .avatar{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+
+ .topbar .btn-logout{background:transparent;color:var(--text2);font-size:13px;padding:6px 12px}
+ .topbar .btn-logout:hover{background:var(--expense-light);color:var(--expense)}
+ .content{padding:24px 28px}
+ /* ===== 卡片 ===== */
+ .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+ .stat-card{background:var(--card);border-radius:10px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+ .stat-card .label{font-size:13px;color:var(--text2);margin-bottom:8px}
+ .stat-card .value{font-size:26px;font-weight:bold}
+ .stat-card .value.income{color:var(--income)}
+ .stat-card .value.expense{color:var(--expense)}
+ .stat-card .value.balance{color:var(--accent)}
+ .stat-card .value.budget{color:var(--primary)}
+
+ .panel{background:var(--card);border-radius:10px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:20px}
+.panel-title{font-size:16px;font-weight:bold;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+.panel-title .actions{display:flex;gap:8px}
+
+/* ===== 表格 ===== */
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}
+th{background:#FBF3E2;font-weight:600;font-size:13px;color:#555}
+tr:hover{background:#FBF3E2}.amount-income{color:var(--income);font-weight:600}.amount-expense{color:var(--expense);font-weight:600}.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px}.tag-income{background:var(--accent-light);color:var(--income)}
+.tag-expense{background:var(--expense-light);color:var(--expense)}
+
+/*===== 按钮 =====*/
+.btn{padding:7px 14px;font-size:13px;border-radius:6px}.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-danger{background:var(--expense-light);color:var(--expense)}
+.btn-danger:hover{background:#F8D2CE}
+.btn-outline{background:#fff;border: 1px solid var(--border);color:#555}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+
+/*===== 弹窗＝====*/.modal-mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index: 100;align-items:center;justify-content:center}.modal-mask.show{display:flex}.modal{background:#fff;border-radius:12px;padding:28px;width:440px;max-width:90vw}.modal h3{margin-bottom:20px;font-size:18px}
+.modal .field{margin-bottom:14px}
+.modal label{display:block;font-size: 13px; color:#555;margin-bottom:6px}
+.modal input,.modal
+select{width:100%}
+.modal .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+
+/*===== 筛选栏 =====*/.filter-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}.filter-bar select,filter-bar input{padding:6px 10px;font-size:13px}
+/* ====＝图表 =====*/.charts-row{display:grid;grid-template-columns: 1fr 1fr;gap:16px}
+.chart-box{height:300px}
+/*====＝预算 =====*/.budget-progress{margin:12px 0}
+.budget-progress .bar{height:10px;background:#eee;border-radius:5px;overflow:hidden}.budget-progress .bar-fill{height:100%;background:var(--primary);transition:width .3s}
+.budget-progress .bar-fill.over{background:var(--expense)}
+.budget-info{display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-top:6px}
+
+/*====＝视图切换 =====*/
+.view{display:none}
+.view.active{display:block}
+/* toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:6px;z-index:200;display:none;font-size:14px}.toast.show{display:block}
+/*空状态*/
+.empty{text-align:center;padding:40px;color:var(--text2)}
+@media(max-width:768px){.sidebar{width:60px}.sidebar .logo span,.sidebar .menu-item span{display:none}
+.main{margin-left:60px}
+.stats-row{grid-template-columns:repeat(2,1fr)}
+.charts-row{grid-template-columns:1fr}
+.content{padding:16px}
+}
+
+/* 弹窗遮罩 */
+.modal-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+.modal-box {
+  background: #fff;
+  padding: 24px;
+  border-radius: 12px;
+  width: 420px;
+}
+.modal-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.modal-item {
+  margin-bottom: 14px;
+}
+.modal-item label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+.modal-item input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+.modal-btn-area {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.modal-btn-area button {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#submitBtn {
+  background-color: #4096ff;
+  color: white;
+}
+
+</style>
+</head>
+<body>
+
+<!--登录页-->
+<div class="auth-page" id="authPage">
+    <div class="auth-box">
+        <h1 id="authTitle">记账本</h1>
+        <p class="subtitle" id="authSubtitle">记录每一笔收支，掌控每一分钱</p>
+        <div class="field">
+        <label>用户名</label>
+    <input type="text" id="username" placeholder="请输入用户名">
+    </div>
+    <div class="field">
+    <label>密码</label>
+    <input type="password" id="password" placeholder="请输入密码">
+    </div>
+    <div class="field" id="confirmField" style="display:none">
+    <label>确认密码</label>
+    <input type="password" id="confirmPassword" placeholder="请再次输入密码">
+    </div>
+    <div class="auth-error" id="authError"></div>
+    <button class="btn-primary" onclick="handleAuth()" id="authBtn">登录</button>
+    <div class="switch" id="authSwitch">还没有账号？<a href="javascript:void(0)" onclick="toggleAuthMode()">立即注册</a>
+    </div>
+    </div>
+    </div>
+    
+
+<!--主应用-->
+<div class="app" id="app">
+    <div class="sidebar">
+    <div class="logo">⑧<span>记账本＜/span></div>
+    <div class="menu">
+    <div class="menu-itemactive" data-view="dashboard"onclick="switchView('dashboard')">
+    <svg viewBox="0 0 24 24"fill="none" stroke="currentColor"stroke-width="2"><rect x="3"y="3" width="7" height="7"/><rect x="14" y="3" width="7"height="7"/><rect x="14" y="14"width="7" height="7"/><rect x="3" y="14" width="7"height="7"/></svg>
+    <span>仪表盘</span>
+    </div>
+    <div class="menu-item" data-view="records" onclick="switchView('records')">
+<span>收支记录</span>
+</div>
+<div class="menu-item" data-view="budget" onclick="switchView('budget')"><svg viewBox="0 0 24 24"fill="none" stroke="currentColor"stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+<span>预算管理</span>
+</div>
+<div class="menu-item" data-view="stats" onclick="switchView('stats')">
+<svg viewBox="0 0 24 24"fill="none" stroke="currentColor"stroke-width="2"><line x1="18"y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6"y2="14"/></svg>
+
+<span>统计报表</span>
+</div>
+</div>
+</div>
+<div class="main">
+<div class="topbar">
+<div style="font-size:16px;font-weight:600"id="pageTitle">仪表盘</div>
+<div class="user">
+<div class="avatar" id="userAvatar">U</div>
+<span id="usernameDisplay"> 用户</span>
+<button class="btn-logout"onclick="logout()"> 退出登录</button>
+</div>
+</div>
+<div class="content">
+	
+<!--仪表盘-->
+<div class="view active" id="view-dashboard"></div>
+<!-- ====== 收支记录 ====== -->
+<div class="view" id="view-records">
+  <div class="panel">
+    <div class="panel-title">
+      收支记录
+      <button onclick="openModal()">新增记录</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>日期</th>
+          <th>备注</th>
+          <th>金额</th>
+        </tr>
+      </thead>
+      <tbody id="recordBody">
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 新增：预算面板 view-budget -->
+<div class="view" id="view-budget">
+  <div class="panel">
+    <div class="panel-title">预算管理</div>
+    <div>
+      <label>本月预算：</label>
+      <input id="inpBudget" type="number">
+      <button id="saveBudgetBtn">保存</button>
+      <br>
+      当前预算：<span id="showBudget">¥0.00</span>
+    </div>
+  </div>
+</div>
+
+<!-- 新增：统计报表面板 view-stats -->
+<div class="view" id="view-stats">
+  <div class="panel">
+    <div class="panel-title">月度统计报表</div>
+    <table>
+      <thead>
+        <tr>
+          <th>月份</th>
+          <th>收入</th>
+          <th>支出</th>
+          <th>结余</th>
+        </tr>
+      </thead>
+      <tbody id="reportTable">
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 新增弹窗 -->
+<div id="modal" class="modal-wrap">
+  <div class="modal-box">
+    <div class="modal-title">添加收支记录</div>
+    <div class="modal-item">
+      <label>日期</label>
+      <input id="inpDate" type="date">
+    </div>
+    <div class="modal-item">
+      <label>金额</label>
+      <input id="inpMoney" type="number" placeholder="正数收入｜负数支出">
+    </div>
+    <div class="modal-item">
+      <label>备注</label>
+      <input id="inpNote" type="text" placeholder="比如：晚饭！">
+    </div>
+    <div class="modal-btn-area">
+      <button id="cancelBtn">取消</button>
+      <button id="submitBtn">提交保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="stats-row">
+<div class="stat-card"><div class="label"> 本月收入＜/div><div class="value income" id="statIncome">¥0.00</div></div>
+<div clas="stat-card"><div class="label">本月支出</div><div class="valueexpense" id="statExpense">¥0.00</div></div>
+<div class="stat-card"><div class="label"></div>本月结余</div><div class="valuebalance" id="statBalance">¥0.00</div></div>
+<div class="stat-card"><div class="label"> 本月预算＜/div><div class="valuebudget" id="statBudget">¥0.00</div></div>
+</div>
+<div class="panel">
+<div class="panel-title"> 最近记录</div>
+<table>
+    <thead><tr><th>日期＜/th><th>类型＜/th><th>分类</th><th> 金额＜/th><th>备注</th></tr></thead>
+    <tbody id="recentTable"></tbody>
+    </table>
+    </div>
+    </div>
+    <!-- =====收支记录-->
+    <div class="view" id="view-records">
+    <div class="panel">
+    <div class="panel-title">收支记录<div class="actions">
+    <button class="btn btn-primary" onclick="openModal()">＋新增记录</button>
+    </div>
+    </div>
+    <div class="filter-bar"><select id="filterType"onchange="loadRecords()">
+    <option value=""> 全部类型</option>
+    <option value="收入">收入</option>
+    <option value="支出">支出</option>
+        </select>
+        <input type="month" id="filterMonth" onchange="loadRecords()">
+        <button class="btn btn-outline" onclick="clearFilter()">清空筛选</button>
+        </div>
+        <table>
+        <thead><tr><th>日期</th><th>类型</th><th>分类</th><th>金额</th><th>备注</th><th style="width:120px">操作</th></tr></thead>
+        <tbody id="recordsTable"></tbody>
+        </table>
+        </div>
+        </div>
+
+        <!-- ===== 预算管理 =====-->
+<div class="view" id="view-budget"><div class="panel"style="max-width:600px">
+<div class="panel-title"> 月度预算设置＜/div>
+<div class="field" style="margin-bottom:16px">
+<label style="display:block;margin-bottom:6px">本月预算金额（元）</label>
+<input type="number" id="budgetlnput" style="width:200px" placeholder="请输入预算金额">
+</div>
+<button class="btn btn-primary" onclick="saveBudget()">保存预算</button>
+<div style="margin-top:30px">
+<div style="font-size:14px;font-weight:600;margin-bottom:12px">本月使用情况</div>
+<div class="budget-progress">
+<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+<span>已支出：id="budgetUsed">¥0.00</b></span>
+<span> 剩余： <b id="budgetLeft">¥0.00</b></span>
+</div>
+<div class="bar"><div class="bar-fill" id="budgetBar"style="width:0%"></div></div>
+</div>
+</div>
+</div>
+</div>
+<!-- ===== 统计报表 =====-->
+<div class="view" id="view-stats">
+<div class="panel">
+<div class="panel-title"> 收支趋势（近6个月）</div>
+<div class="chart-box"id="trendChart"></div>
+</div>
+
+<div class="charts-row"><div class="panel">
+    <div class="panel-title">支出分类占比</div>
+    <div class="chart-box" id="pieChart"></div>
+    </div>
+    <div class="panel">
+    <div class="panel-title">收入分类占比</div>
+    <div class="chart-box" id="pielncomeChart"></div>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+    <!-- ===== 新增／编辑记录弹窗:-->
+    <div class="modal-mask" id="recordModal">
+    <div class="modal">
+    <h3 id="modalTitle">新增记录</h3>
+    <div class="row-2">
+    <div class="field">
+    <label>类型</label><select id="editType">
+    <option value="支出">支出</option>
+    <option value="收入"></option>收入</option>
+</select>
+</div>
+<div class="field">
+<label>分类</label>
+<select id="editCategory">
+<option>餐饮</option><option>交通</option><option> 购物</option><option>娱乐</option><option>居住</option><option> 医疗</option><option>学习</option><option>其他支出</option><option>工资</option><option>奖金</option><option>兼职</option><option>其他收入</option>
+</select>
+</div>
+</div>
+<div class="field">
+<label>金额（元）</label>
+<input type="number"
+id="editMoney" step="0.01"
+placeholder="0.00">
+</div>
+<div class="field">
+<label>日期</label>
+<input type="date" id="editDate">
+</div>
+<div class="field">
+<label>备注</label>
+<input type="text" id="editNote" placeholder="选填">
+</div>
+<div class="actions">
+<button class="btn btn-outline" onclick="closeModal()">取消＜/button>
+<button class="btn btn-primary" onclick="saveRecord()">保存＜/button>
+</div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+    /*==========
+    * API 层： 后端 Java Spring Boot 接口地址
+＊后端接口约定：
+* POST /api/register
+{username, password}
+* POST /api/login
+{username, password} → 返回
+token
+* GET /api/records?
+month=2026-11&type＝支出* POST /api/records {type,money, category, note, date}* PUT /api/records/:id * DELETE /api/records/:id *GET /api/budget →{budgetMoney, usedMoney}* POST /api/budget
+{budgetMoney}
+* GET /api/stats/monthly?months=6 →近6月收支*
+==========*/
+const API_BASE = '/api';
+let token = localStorage.getItem('token');
+let currentUser = localStorage.getItem('username');
+let editingld = null;
+let charts = {};
+async function api(path, method = 'GET', body = null) {
+  const headers = {
+    'Content-Type': 'application/json'
+  };
+  if (token) {
+    headers['Authorization'] = 'Bearer ' + token;
+  }
+  try {
+    const res = await fetch(API_BASE + path, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : null
+    });
+    if (!res.ok) {
+      let err;
+      try {
+        err = await res.json();
+      } catch {
+        err = { message: '请求失败' };
+      }
+      throw new Error(err.message || '请求失败');
+    }
+    return await res.json();
+  } catch (e) {
+    if (e.message.includes('Failed to fetch')) {
+      showToast('无法连接后端！确认 Java 跑起来！');
+    } else {
+      showToast(e.message);
+    }
+    throw e;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+   const modal = document.getElementById("modal");
+   const inpDate = document.getElementById("inpDate");
+   const inpMoney = document.getElementById("inpMoney");
+   const inpNote = document.getElementById("inpNote");
+   const cancelBtn = document.getElementById("cancelBtn");
+   const submitBtn = document.getElementById("submitBtn");
+   function openModal() {
+     let now = new Date().toISOString().split("T")[0];
+     inpDate.value = now;
+     inpMoney.value = "";
+     inpNote.value = "";
+     modal.style.display = "flex";
+   }
+   function closeModal() {
+     modal.style.display = "none";
+   }
+   cancelBtn.onclick = function () {
+     closeModal();
+   };
+   submitBtn.onclick = async function () {
+     const date = inpDate.value;
+     const money = Number(inpMoney.value);
+	 const note = inpNote.value.trim();
+	      if (!date || !money) {
+	        alert("日期和金额不能为空！");
+	        return;
+	      }
+	      const bodyData = { date, money, note };
+	      const res = await api("records", "POST", bodyData);
+	      console.log(res);
+	      alert("添加成功！");
+		  await loadStats();
+		  await loadRecords();
+	      closeModal();
+	    };
+	  })
+/* ===== 登录／注册 =====*/
+let authMode = 'login';
+
+function toggleAuthMode() {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  document.getElementById('authTitle').textContent = authMode === 'login' ? '记账本' : '注册账号';
+  document.getElementById('authSubtitle').textContent = authMode === 'login' ? '记录每一笔收支，掌控每一分钱' : '创建新账号，开始记账';
+  document.getElementById('authBtn').textContent = authMode === 'login' ? '登录' : '注册';
+  document.getElementById('confirmField').style.display = authMode === 'login' ? 'none' : 'block';
+  document.getElementById('authError').style.display = 'none';
+
+  if (authMode === 'login') {
+    document.getElementById('authSwitch').innerHTML = '还没有账号？<a href="javascript:void(0)" onclick="toggleAuthMode()">立即注册</a>';
+  } else {
+    document.getElementById('authSwitch').innerHTML = '已有账号？<a href="javascript:void(0)" onclick="toggleAuthMode()">立即登录</a>';
+  }
+}
+
+async function handleAuth() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value.trim();
+  const errEl = document.getElementById('authError');
+  errEl.style.display = 'none';
+
+  if (!username || !password) {
+    errEl.textContent = '请输入账号密码';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  if (authMode === 'register') {
+    const confirmPwd = document.getElementById('confirmPassword').value.trim();
+    if (password !== confirmPwd) {
+      errEl.textContent = '两次密码不一致';
+      errEl.style.display = 'block';
+      return;
+    }
+  }
+
+  try {
+	const path = authMode === 'login' ? '/login' : '/register';
+    const data = await api(path, 'POST', { username, password });
+
+    if (authMode === 'login') {
+      if (data.success) {
+        token = "test_token_123";
+        currentUser = username;
+        localStorage.setItem('token', token);
+        localStorage.setItem('username', username);
+        enterApp();
+      } else {
+        showToast(data.msg || '登录失败');
+        return;
+      }
+    } else {
+      if (data.message && data.message.includes('已存在')) {
+        showToast(data.message);
+        return;
+      }
+      showToast('注册成功，请登录');
+      toggleAuthMode();
+    }
+  } catch (e) {
+    console.error(e);
+    showToast('请求异常！');
+  }
+}
+
+/*====进入主界面=====*/
+function enterApp(){
+  document.getElementById('authPage').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  const nameEl = document.getElementById('usernameDisplay');
+  if(nameEl) nameEl.textContent = currentUser;
+
+  const avatarEl = document.getElementById('userAvatar');
+  if(avatarEl && currentUser){
+    avatarEl.textContent = currentUser[0].toUpperCase();
+  }
+
+  const dateInput = document.getElementById('editDate');
+  if(dateInput) dateInput.value = new Date().toISOString().slice(0,10);
+
+  //loadDashboard();
+}
+
+
+/*====＝视图切换＝====*/
+const viewTitles = {dashboard:'仪表盘', records:'收支记录',budget:'预算管理', stats:'统计报表'};
+function switchView(v) {
+  document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+
+  // 重点！！字符串拼接！！
+  document.getElementById('view-' + v).classList.add('active');
+
+  document.getElementById('pageTitle').textContent = viewTitles[v];
+
+  //if (v === 'dashboard') loadDashboard();
+  if (v === 'records') loadRecords();
+  if (v === 'budget') loadBudget();
+  if (v === 'stats') loadStats();
+ }
+
+/*===== 仪表盘 =====*/
+async function loadDashboard() {
+  try {
+    const data = await api('/records/summary');
+	console.log("summary 返回 data = ", data);
+	console.log("monthIncome = ", data.monthIncome);
+	console.log("monthExpense = ", data.monthExpense);
+    // 安全兜底，没有数据就给 0
+    const monthIncome = Number(data?.monthIncome || 0);
+    const monthExpense = Number(data?.monthExpense || 0);
+    const balance = monthIncome - monthExpense;
+
+    document.getElementById('statIncome').textContent = '¥' + monthIncome.toFixed(2);
+    document.getElementById('statExpense').textContent = '¥' + monthExpense.toFixed(2);
+    document.getElementById('statBalance').textContent = '¥' + balance.toFixed(2);
+
+    // 加载预算
+    const budgetRes = await api('/budget');
+    const budgetMoney = Number(budgetRes?.budgetMoney || 0);
+    document.getElementById('statBudget').textContent = '¥' + budgetMoney.toFixed(2);
+
+    // 最近记录表格
+    const tbody = document.getElementById('recentTable');
+    tbody.innerHTML = '';
+    const list = data?.recentList || [];
+
+    list.forEach(r => {
+      const tagText = r.type === 'income' ? '收入' : '支出';
+      const moneyText = r.type === 'income'
+        ? `¥${Number(r.money).toFixed(2)}`
+        : `-¥${Number(r.money).toFixed(2)}`;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${r.date}</td>
+        <td><span class="tag ${r.type}">${tagText}</span></td>
+        <td>${r.category || ''}</td>
+        <td class="amount ${r.type}">${moneyText}</td>
+        <td>${r.notell || ''}</td>
+      `;
+      tbody.appendChild(tr);
+    })
+  } catch (e) {
+    console.error('仪表盘加载失败：', e);
+  }
+}
+
+/* ===== 收支记录 =====*/
+async function loadRecords() {
+  const type = document.getElementById('filterType').value;
+  const month = document.getElementById('filterMonth').value;
+
+  let urlPath = '/records';
+  let params = [];
+
+  if (type) params.push('type=' + type);
+  if (month) params.push('month=' + month);
+
+  if (params.length > 0) {
+    urlPath += '?' + params.join('&');
+  }
+
+  try {
+    const res = await api(urlPath);
+    const body = document.getElementById('recentTable');
+
+    body.innerHTML = '';
+
+    // 关键：你的后端返回在 res.data 里
+    const list = res.data;
+
+    if (!list || list.length === 0) {
+      body.innerHTML = `<tr><td colspan="6">暂无记录</td></tr>`;
+      return;
+    }
+
+    list.forEach(r => {
+      const tr = document.createElement('tr');
+
+      const tagText = r.type === 'income' ? '收入' : '支出';
+      const moneyText = r.type === 'income'
+        ? `¥${Number(r.money).toFixed(2)}`
+        : `-¥${Number(r.money).toFixed(2)}`;
+
+      tr.innerHTML = `
+        <td>${r.date}</td>
+        <td><span>${tagText}</span></td>
+        <td>${r.category || '其他'}</td>
+        <td>${moneyText}</td>
+        <td>${r.note || ''}</td>
+        <td><button onclick="deleteRecord(${r.id})">删除</button></td>
+      `;
+
+      body.appendChild(tr);
+    });
+
+    // 同时更新金额统计
+    updateSummary(list);
+
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function updateSummary(list) {
+    console.log("✅进入统计函数！原始数据：", list);
+    const nowMonth = new Date().toISOString().slice(0,7);
+    let income = 0;
+    let expense = 0;
+
+    list.forEach(r => {
+        if(!r.date || !r.date.startsWith(nowMonth)){
+            return;
+        }
+        const money = Number(r.money);
+        if(isNaN(money)) return;
+        if(money >= 0){
+            income += money;
+        }else{
+            expense += Math.abs(money);
+        }
+    });
+
+    const balance = income - expense;
+    console.log("本月收入 =", income, "本月支出 =", expense, "结余 =", balance);
+
+    let elIncome = document.getElementById('statIncome');
+    let elExp = document.getElementById('statExpense');
+    let elBal = document.getElementById('statBalance');
+
+    if(elIncome) {
+        elIncome.innerText = `¥${income.toFixed(2)}`;
+    } else {
+        console.error("❌找不到 statIncome！！");
+    }
+    if(elExp) {
+        elExp.innerText = `¥${expense.toFixed(2)}`;
+    } else {
+        console.error("❌找不到 statExpense！！");
+    }
+    if(elBal) {
+        elBal.innerText = `¥${balance.toFixed(2)}`;
+    } else {
+        console.error("❌找不到 statBalance！！");
+    }
+}
+
+function clearFilter() {
+document.
+getElementById('filterType').
+value = '';
+document.
+getElementById('filterMonth').
+value = '';
+loadRecords();
+}
+
+/*===弹窗===*/
+function openModal(){
+editingld = null;
+document.getElementById('modalTitle').textContent ='新增记录';
+document.getElementById('editType').value='支出';
+document.getElementById('editMoney').value = '';
+document.getElementById('editNote').value = '';
+document.getElementById('editDate').value= new Date().tolSOString().slice(0,10);
+document.getElementById('recordModal').classList.add('show');
+}
+
+function closeModal() {
+document.getElementById('recordModal').classList.remove('show');
+}
+function editRecord(id, type,category, money, date, note) 
+{editingld = id;
+    document.getElementById('modalTitle').textContent='编辑记录';
+document.getElementById('editType').value = type;
+document.getElementById('editCategory').value = category;
+document.getElementById('editMoney').
+value= money;
+document.getElementById('editDate').value= date;
+document.getElementById('editNote').value = note;
+document.getElementById('recordModal').classList.add('show');
+}
+async function saveRecord() {const body={
+type: document.getElementById('editType').value,
+category: document.getElementById('editCategory').value,
+money: parseFloat(document.getElementById('editMoney').value),
+date: document.getElementById('edit Date').value,note: document.getElementById('editNote').value };
+if (!body.money || body.money <=0){showToast('请输入有效金额'); return;}
+try{
+if (editingld) {
+await api('/records/' + editingld);
+showToast('修改成功');
+} else {
+await api('/records', 'POST',body);
+showToast('添加成功');
+}
+closeModal();
+loadRecords();
+}catch(e){}
+}
+async function deleteRecord(id)
+{
+if (!confirm('确认删除这条记录？ ')) return;
+try {
+await api('/records/' + id,'DELETE');
+showToast('删除成功');
+loadRecords();
+}catch(e){}
+}
+
+/* ===== 预算 ===== */
+async function loadBudget() {
+try {
+const data = await api('/budget');
+document.getElementById('budgetInput').value = data.budgetMoney||'';
+const used = data.usedMoney || 0;
+const budget = data.budgetMoney || 0;
+document.getElementById('budgetUsed').textContent='¥'+used.toFixed(2);
+document.getElementById('budgetLeft').textContent ='¥' +(budget-used).toFixed(2);
+const pct = budget > 0 ? Math.min(100, used/budget*100):0;
+const bar = document.getElementById('budgetBar');bar.style.width = pct + '%';bar.className = 'bar-fill' +(pct > 90 ?'over' : '');
+} catch(e){}
+}
+async function saveBudget(){
+const money =parseFloat(document.getElementById('budgetInput').value);
+if (!money || money <= 0)
+{showToast('请输入有效预算');
+return; }
+try {
+await api('/budget', 'POST',{budgetMoney: money});
+showToast('预算已保存');
+loadBudget();
+} catch(e){}
+}
+
+/*====＝统计 ===== */
+async function loadStats() {
+  try {
+    const data = await api('/stats/monthly?months=6');
+    let len = data.months.length;
+	console.log("原始 data：", data);
+	console.log("months：", data.months);
+	console.log("收入：", data.incomes, "支出：", data.expenses);
+
+    if (len > 0) {
+      let tbody = document.getElementById("reportTable");
+      tbody.innerHTML = "";
+
+      for (let i = 0; i < len; i++) {
+        let m = data.months[i];
+        let inVal = data.incomes[i];
+        let outVal = data.expenses[i];
+        let bal = inVal - outVal;
+
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${m}</td>
+          <td>${inVal}</td>
+          <td>${outVal}</td>
+          <td>${bal}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+// 趋势图
+const trend = echarts.init(document.getElementById('trendChart'));
+trend.setOption({
+tooltip:{trigger:'axis'},
+legend:{data:['收入','支出']},
+xAxis:{type:'category',data:data.monthsl||[]},
+yAxis:{type:'value'},
+series:[
+{name:'收入',type:'line',data:data.incomes||[],smooth:true,itemStyle: {color: '#2E6FB0'}},
+{name:'支出',type:'line',data:data.expenses||[],smooth:true,itemStyle:{color:'#E2574C'}}
+]
+});
+// 支出饼图
+const pie = echarts.init(document.getElementById('pieChart'));
+pie.setOption({
+tooltip:{trigger:'item'},
+color:['#F0A500','#2E6FB0','#E2574C','#F6C453','#7FB3D5','#E8930C','#A8C6E8','#D98E00'],
+series:[{type:'pie',radius:'60%',data:data.expenseByCategory||[]}]
+});
+// 收入饼图
+const pie2 = echarts.init(document.getElementById('pielncomeChart '));
+pie2.setOption({
+tooltip:{trigger:'item'},
+color:['#2E6FB0','#F0A500','#7FB3D5','#E8930C','#A8C6E8','#F6C453','#26FB0','#D98E00'],
+series:[{type:'pie',radius:'60%',data:data.incomeByCategory||[]}]
+});
+}
+catch(e){
+	}
+	}
+/* ===== 工具 =====*/
+function showToast(msg) {
+const t = document.getElementById('toast');
+t.textContent = msg;t.classList.add('show');
+setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+// 回车登录
+document.getElementById('password').addEventListener('keydown',e=>{ if(e.key==='Enter')handleAuth();});
+//已有token自动进入
+if (token) {
+enterApp();
+}
+
+// 全局变量！！！
+let modal;
+let inpDate;
+let inpMoney;
+let inpNote;
+let cancelBtn;
+let submitBtn;
+
+// 打开弹窗
+function openModal() {
+  modal = document.getElementById("modal");
+  inpDate = document.getElementById("inpDate");
+  inpMoney = document.getElementById("inpMoney");
+  inpNote = document.getElementById("inpNote");
+  cancelBtn = document.getElementById("cancelBtn");
+  submitBtn = document.getElementById("submitBtn");
+
+  // 默认今天日期
+  let now = new Date().toISOString().split("T")[0];
+  inpDate.value = now;
+  inpMoney.value = "";
+  inpNote.value = "";
+  modal.style.display = "flex";
+
+  // 绑定事件！！只绑一次！！
+  cancelBtn.onclick = closeModal;
+  submitBtn.onclick = async function () {
+    const date = inpDate.value;
+    const money = Number(inpMoney.value);
+    const note = inpNote.value.trim();
+
+    if (!date || !money) {
+      alert("日期和金额不能为空！");
+      return;
+    }
+
+    const bodyData = {
+      date: date,
+      money: money,
+      note: note
+    };
+
+    // 调用后端！！
+    try {
+      const res = await fetch("/api/records", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(bodyData)
+      });
+      const data = await res.json();
+      alert(data.msg);
+      closeModal();
+      // 提交成功刷新表格！
+      loadRecords();
+    } catch (err) {
+      console.error(err);
+      alert("提交失败！");
+    }
+  };
+}
+
+// 关闭弹窗
+function closeModal() {
+  modal.style.display = "none";
+}
+
+async function loadBudget(){
+  const res = await api('/budget');
+  if(res.code === 200){
+    document.getElementById('showBudget').innerText = `¥${res.data.toFixed(2)}`;
+    document.getElementById('inpBudget').value = res.data;
+  }
+}
+
+async function loadStats(){
+  const res = await api('/stats/monthly');
+  const tb = document.getElementById('reportTable');
+  tb.innerHTML = '';
+  if(res.code === 200){
+    res.data.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row.month}</td>
+        <td>¥${row.income.toFixed(2)}</td>
+        <td>¥${row.expense.toFixed(2)}</td>
+        <td>¥${(row.income-row.expense).toFixed(2)}</td>
+      `;
+      tb.appendChild(tr);
+    })
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async function () {
+  document.getElementById('saveBudgetBtn').onclick = async function () {
+    let num = Number(document.getElementById('inpBudget').value);
+    if (!num || num <= 0) {
+      alert('请输入正确数字！');
+      return;
+    }
+
+    const res = await api('/budget', "POST", { val: num });
+    if (res.code === 200) {
+      alert("保存成功！当前预算：" + res.data);
+      document.getElementById('showBudget').innerText = `¥${res.data.toFixed(2)}`;
+    } else {
+      alert('保存失败！');
+    }
+  }
+})
+</script>
+</body>
+</html>
